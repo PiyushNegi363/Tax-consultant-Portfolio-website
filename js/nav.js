@@ -2,14 +2,26 @@ document.addEventListener("header-loaded", () => {
   initNavigation();
 });
 
+document.addEventListener("footer-loaded", () => {
+  initBackToTop();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  initNavigation();
+  initBackToTop();
+});
+
+let headerScrollBound = false;
+
 function initNavigation() {
   const header = document.querySelector("header");
   const burger = document.querySelector(".burger");
   const navMenu = document.querySelector(".nav-menu");
   const navLinks = document.querySelectorAll(".nav-link");
 
-  // 1. Mobile Menu Toggle
-  if (burger && navMenu) {
+  // 1. Mobile Menu Toggle (guarded against duplicate binding)
+  if (burger && navMenu && !burger.dataset.navBound) {
+    burger.dataset.navBound = "true";
     burger.addEventListener("click", () => {
       const isOpen = navMenu.classList.toggle("open");
       burger.classList.toggle("open");
@@ -52,34 +64,57 @@ function initNavigation() {
 
   // 3. Scroll Behavior (Opaque background + shadow on scroll)
   if (header) {
-    const handleScroll = () => {
+    const applyScrollState = () => {
       if (window.scrollY > 10) {
         header.classList.add("scrolled");
       } else {
         header.classList.remove("scrolled");
       }
     };
-    
-    // Check on initial load
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    applyScrollState();
+
+    if (!headerScrollBound) {
+      headerScrollBound = true;
+      window.addEventListener("scroll", () => {
+        const currentHeader = document.querySelector("header");
+        if (!currentHeader) return;
+        if (window.scrollY > 10) {
+          currentHeader.classList.add("scrolled");
+        } else {
+          currentHeader.classList.remove("scrolled");
+        }
+      }, { passive: true });
+    }
+  }
+}
+
+// 4. Back-to-Top Button (wired once footer partial or fallback is ready)
+let backToTopScrollBound = false;
+
+function initBackToTop() {
+  const backToTop = document.getElementById("back-to-top");
+  if (!backToTop) return;
+
+  if (!backToTop.dataset.bound) {
+    backToTop.dataset.bound = "true";
+    backToTop.addEventListener("click", () => {
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    });
   }
 
-  // 4. Back-to-Top Button
-  const backToTop = document.getElementById("back-to-top");
-  if (backToTop) {
-    // Show/hide based on scroll depth
-    window.addEventListener("scroll", () => {
+  if (!backToTopScrollBound) {
+    backToTopScrollBound = true;
+    const toggleVisibility = () => {
+      const btn = document.getElementById("back-to-top");
+      if (!btn) return;
       if (window.scrollY > 300) {
-        backToTop.classList.add("visible");
+        btn.classList.add("visible");
       } else {
-        backToTop.classList.remove("visible");
+        btn.classList.remove("visible");
       }
-    }, { passive: true });
-
-    // Smooth scroll to top on click
-    backToTop.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
+    };
+    toggleVisibility();
+    window.addEventListener("scroll", toggleVisibility, { passive: true });
   }
 }

@@ -109,7 +109,7 @@
 }
 
 .contact-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .contact-section .contact-link:hover::after {
@@ -119,13 +119,6 @@
 .contact-address {
   font-style: normal;
   line-height: 1.6;
-}
-
-.unconfirmed-badge {
-  font-size: 0.72rem;
-  font-style: italic;
-  color: var(--color-accent);
-  margin-left: 4px;
 }
 
 /* Right Column: Form Card styling */
@@ -142,7 +135,7 @@
   font-weight: 600;
   font-size: 1.3rem;
   color: var(--color-ink);
-  margin-bottom: 24px;
+  margin-bottom: 8px;
 }
 
 .field-group {
@@ -191,7 +184,7 @@
 }
 
 .required-star {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .field-input,
@@ -257,6 +250,17 @@
   display: block;
 }
 
+/* Off-screen honeypot anti-spam field */
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .form-submit-btn {
   margin: 10px auto 12px auto;
   cursor: pointer;
@@ -305,10 +309,11 @@
 
 .form-note {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--color-secondary);
-  line-height: 1.4;
-  text-align: center;
+  line-height: 1.45;
+  text-align: left;
+  margin-bottom: 24px;
 }
 
 .form-status {
@@ -327,6 +332,13 @@
   background-color: rgba(62, 124, 92, 0.08);
   color: var(--color-success);
   border: 1px solid rgba(62, 124, 92, 0.2);
+}
+
+.form-status.error {
+  display: block;
+  background-color: rgba(179, 38, 30, 0.08);
+  color: var(--color-error);
+  border: 1px solid rgba(179, 38, 30, 0.25);
 }
 
 /* Map Embed styling */
@@ -356,7 +368,7 @@
   font-family: var(--font-body);
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
   align-self: start;
   position: relative;
@@ -429,27 +441,16 @@
 .team-contact-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
+  gap: 0 48px;
+  border-top: 1px solid var(--color-border);
 }
 
 .team-contact-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius);
-  padding: 20px 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* Restrained hover — no cursor:pointer (card itself is not clickable)
-     Hover treatment: translateY(-3px) + shadow.
-     Decision confirmed 2026-07-11, also closes PRD-team-section.md §8 Q2 */
-  transition: transform var(--transition-speed) ease,
-              box-shadow var(--transition-speed) ease;
-}
-
-.team-contact-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(44, 54, 57, 0.10);
 }
 
 .team-contact-name {
@@ -479,7 +480,7 @@
 .team-contact-phone {
   font-family: 'Courier New', Courier, monospace;
   font-size: 0.9rem;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
   margin-top: 6px;
   align-self: start;
@@ -575,7 +576,7 @@
 }
 
 .faq-question:hover {
-  background-color: var(--color-border);
+  background-color: rgba(184, 92, 56, 0.04);
 }
 
 .faq-question:focus-visible {

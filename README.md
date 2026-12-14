@@ -1,34 +1,28 @@
-# Negi Tax Consultant — Portfolio & Admin Dashboard
+# Negi Tax Consultant — Website & Enquiry Console
 
-A premium, modern, and highly responsive portfolio website for **Negi Tax Consultant** in Haldwani, Nainital, Uttarakhand. The site features client enquiry management via a serverless Google Sheets database and real-time EmailJS notifications.
+Static portfolio website and enquiry console for **Negi Tax Consultant** in Haldwani, Nainital, Uttarakhand. Client enquiries are logged to a Google Sheet via Google Apps Script and dispatched by email via EmailJS.
 
 ---
 
-## 🌟 Key Features
+## Key Capabilities
 
-1. **Premium & Responsive Design**
-   - Curated high-contrast earth-tone palette styled dynamically with Vanilla CSS variables.
-   - Mobile-first layouts with smooth scroll transitions and entrance animations.
-   - Print-friendly style declarations designed for client-ready PDF downloads.
+1. **Responsive Static Architecture**
+   - Shared earth-tone design tokens via CSS custom properties (`css/style.css`).
+   - Numbered ledger service index, rule-divided team and credential layouts, and print stylesheet support.
+   - Accessible interactive patterns (`<dialog>` team modal, `aria-pressed` service filters, `grid-template-rows` FAQ accordion).
 
 2. **Dual-Channel Enquiry Pipeline**
-   - **Database Logging**: Captures contact form inquiries and posts them concurrently to a serverless Google Sheets database.
-   - **Email Notifications**: Triggers immediate client-details notifications directly to your email inbox via EmailJS.
+   - **Database Logging:** Captures validated contact form enquiries and posts them to a Google Sheets backend via `POST` (`Content-Type: text/plain`).
+   - **Email Notifications:** Sends client enquiry details and optional auto-replies via EmailJS.
 
-3. **Secure Admin Dashboard Panel (`admin.html`)**
-   - Dedicated dashboard featuring key metrics (ITR, GST, Registrations volume charts).
-   - Live query tables with search indexing, filters, unread badges, and CSV spreadsheet exports.
-   - Interactive client communication drawer offering quick-action Call, Email, and WhatsApp links.
-   - **Mock Mode Fallback**: Allows preview testing using local credentials when remote database links are unconfigured.
-
-4. **Aesthetic & Structural Improvements**
-   - Centered filter categories and reduced spacing layouts on Services tabs.
-   - Practice values pill card aligned cleanly in the About page.
-   - Interactive card clickability indicators with micro-animated arrows on Team profiles.
+3. **Enquiry Admin Console (`admin.html`)**
+   - Unified enquiry summary strip (Total Enquiries, ITR Filings, GST Compliance, Registrations, Other Services).
+   - Searchable, filterable enquiry table with reviewed status tracking, single/bulk record deletion, and sanitized CSV exports.
+   - Detail drawer with direct Call, Email, WhatsApp, and click-to-copy actions.
 
 ---
 
-## 📂 File Architecture
+## File Architecture
 
 ```text
 ├── about.html          # About page layout (Team profiles, Practice values)
@@ -60,7 +54,7 @@ A premium, modern, and highly responsive portfolio website for **Negi Tax Consul
 
 ---
 
-## 🔒 Security & Separation of Credentials
+## Security & Separation of Credentials
 
 To protect sensitive keys (such as EmailJS IDs or Google Sheets Web App URLs), the repository separates configuration parameters into local files:
 - **`data/config.js`**: Contains local, private variables (e.g. EmailJS template keys, API endpoint).
@@ -69,7 +63,7 @@ To protect sensitive keys (such as EmailJS IDs or Google Sheets Web App URLs), t
 
 ---
 
-## 🚀 Setup & Deployment Guide
+## Setup & Deployment Guide
 
 ### Step 1: Configure Credentials File
 Create a `data/config.js` file in the root `data/` directory and structure it as follows:
@@ -96,38 +90,75 @@ To securely capture and fetch enquiry data, deploy a Google Apps Script linked t
     var SHEET_NAME = "Sheet1";
     var ADMIN_PASSWORD = "YOUR_DESIRED_ADMIN_PASSWORD"; // Change to your admin console password
 
+    function jsonResponse(obj) {
+      return ContentService.createTextOutput(JSON.stringify(obj))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    function normalizeTimestamp(val) {
+      if (val instanceof Date) {
+        return val.toISOString();
+      }
+      var parsed = new Date(val);
+      return isNaN(parsed.getTime()) ? String(val) : parsed.toISOString();
+    }
+
+    function getTargetSheet() {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      return ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
+    }
+
     function doPost(e) {
       try {
-        var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-        if (!sheet) {
-          sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0]; // Fallback to first tab
-        }
-        var data = JSON.parse(e.postData.contents || "{}");
+        var sheet = getTargetSheet();
+        var data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");
 
-        // Action: Delete Single Record
-        if (data.action === "delete" && data.p === ADMIN_PASSWORD) {
-          var rows = sheet.getDataRange().getValues();
-          for (var i = 1; i < rows.length; i++) {
-            if (String(rows[i][0]) === String(data.timestamp)) {
-              sheet.deleteRow(i + 1);
-              break;
+        // Admin-authenticated actions (password sent in POST body, never in URL query string)
+        if (data.action === "fetch" || data.action === "delete" || data.action === "deleteAll") {
+          if (data.p !== ADMIN_PASSWORD) {
+            return jsonResponse({ result: "unauthorized", status: "unauthorized" });
+          }
+
+          if (data.action === "fetch") {
+            var rows = sheet.getDataRange().getValues();
+            var headers = rows[0] || [];
+            var list = [];
+            for (var i = 1; i < rows.length; i++) {
+              var row = rows[i];
+              var obj = {};
+              for (var j = 0; j < headers.length; j++) {
+                var key = String(headers[j]).toLowerCase();
+                obj[key] = (row[j] instanceof Date) ? row[j].toISOString() : row[j];
+              }
+              list.push(obj);
             }
+            return jsonResponse({ result: "success", data: list });
           }
-          return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
-            .setMimeType(ContentService.MimeType.JSON);
+
+          if (data.action === "delete") {
+            var allRows = sheet.getDataRange().getValues();
+            var targetTs = normalizeTimestamp(data.timestamp);
+            var deleted = false;
+            for (var r = 1; r < allRows.length; r++) {
+              if (normalizeTimestamp(allRows[r][0]) === targetTs) {
+                sheet.deleteRow(r + 1);
+                deleted = true;
+                break;
+              }
+            }
+            return jsonResponse({ status: "success", deleted: deleted });
+          }
+
+          if (data.action === "deleteAll") {
+            var lastRow = sheet.getLastRow();
+            if (lastRow > 1) {
+              sheet.deleteRows(2, lastRow - 1);
+            }
+            return jsonResponse({ status: "success" });
+          }
         }
 
-        // Action: Delete All Records
-        if (data.action === "deleteAll" && data.p === ADMIN_PASSWORD) {
-          var lastRow = sheet.getLastRow();
-          if (lastRow > 1) {
-            sheet.deleteRows(2, lastRow - 1);
-          }
-          return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
-            .setMimeType(ContentService.MimeType.JSON);
-        }
-
-        // Default: Log New Client Enquiry
+        // Default: Log New Client Enquiry from public contact form
         sheet.appendRow([
           new Date().toISOString(),
           data.name || data.from_name || "",
@@ -136,39 +167,16 @@ To securely capture and fetch enquiry data, deploy a Google Apps Script linked t
           data.service || data.service_required || "",
           data.message || ""
         ]);
-        return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
-          .setMimeType(ContentService.MimeType.JSON);
+        return jsonResponse({ status: "success" });
       } catch (err) {
-        return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.message }))
-          .setMimeType(ContentService.MimeType.JSON);
+        return jsonResponse({ status: "error", message: err.message });
       }
     }
 
-    function doGet(e) {
-      var pass = e.parameter.p;
-      if (pass !== ADMIN_PASSWORD) {
-        return ContentService.createTextOutput(JSON.stringify({ result: "unauthorized" }))
-          .setMimeType(ContentService.MimeType.JSON);
-      }
-      var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-      if (!sheet) {
-        sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0]; // Fallback to first tab
-      }
-      var rows = sheet.getDataRange().getValues();
-      var headers = rows[0];
-      var list = [];
-      for (var i = 1; i < rows.length; i++) {
-        var row = rows[i];
-        var obj = {};
-        for (var j = 0; j < headers.length; j++) {
-          obj[headers[j].toLowerCase()] = row[j];
-        }
-        list.push(obj);
-      }
-      return ContentService.createTextOutput(JSON.stringify({ result: "success", data: list }))
-        .setMimeType(ContentService.MimeType.JSON);
+    function doGet() {
+      return jsonResponse({ result: "method_not_allowed", message: "Use POST." });
     }
    ```
-4. Click **Deploy > New deployment**. Select type **Web app**.
+4. Click **Deploy > New deployment** (or **Manage deployments > Edit > New version** if updating an existing deployment). Select type **Web app**.
    - **Execute as**: `Me (your-gmail-account@gmail.com)`
-   - **Who has access**: `Anyone` (required to allow client-side contact forms to post enquiries).
+   - **Who has access**: `Anyone` (required to allow client-side contact forms and admin POST requests).

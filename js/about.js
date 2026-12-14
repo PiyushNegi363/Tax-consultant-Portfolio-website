@@ -22,6 +22,11 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
+  const servicesCountEl = document.querySelector("#about-services-count");
+  if (servicesCountEl && Array.isArray(siteData.services)) {
+    servicesCountEl.textContent = siteData.services.length;
+  }
+
   // 2. Populate Team Grid
   const teamGrid = document.querySelector("#about-team-grid");
   const modal = document.querySelector("#team-modal");

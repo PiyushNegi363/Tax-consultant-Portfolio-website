@@ -31,53 +31,97 @@ document.addEventListener("DOMContentLoaded", () => {
     requestAnimationFrame(step);
   }
 
-  // 1. Populate Trust Strip with animated counters
-  const trustYearsVal   = document.querySelector("#trust-years-val");
-  const trustTeamVal    = document.querySelector("#trust-team-val");
-  const trustClientsVal = document.querySelector("#trust-clients-val");
-
-  // Resolve target values from siteData
-  const yearsTarget   = parseInt(siteData.principal.experience, 10) || 20;
-  const teamTarget    = 1 + siteData.team.length;
-  const clientsTarget = 1000;
-
-  // Use IntersectionObserver to start counters the moment the section enters view
+  // 1. Populate Trust Strip (grounded local facts; animate numeric years only)
+  const trustYearsVal = document.querySelector("#trust-years-val");
+  const yearsTarget = parseInt(siteData.principal.experience, 10) || 20;
   const trustSection = document.querySelector(".trust-strip");
   let countersStarted = false;
 
-  if (trustSection && (trustYearsVal || trustTeamVal || trustClientsVal)) {
+  if (trustSection && trustYearsVal) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach(entry => {
           if (entry.isIntersecting && !countersStarted) {
             countersStarted = true;
-            if (trustYearsVal)   animateCounter(trustYearsVal,   yearsTarget,   "+", 1800);
-            if (trustTeamVal)    animateCounter(trustTeamVal,    teamTarget,    "",  1200);
-            if (trustClientsVal) animateCounter(trustClientsVal, clientsTarget, "+", 1800);
+            animateCounter(trustYearsVal, yearsTarget, "+", 1600);
             observer.disconnect(); // fire once only
           }
         });
       },
-      { threshold: 0.4 } // start when 40% of the strip is visible
+      { threshold: 0.4 }
     );
     observer.observe(trustSection);
-  } else {
-    // Fallback: set values immediately if observer not available
-    if (trustYearsVal)   trustYearsVal.textContent   = yearsTarget + "+";
-    if (trustTeamVal)    trustTeamVal.textContent    = teamTarget;
-    if (trustClientsVal) trustClientsVal.textContent = clientsTarget + "+";
+  } else if (trustYearsVal) {
+    trustYearsVal.textContent = yearsTarget + "+";
+  }
+
+  // 1b. Situation-Based Client Triage Controller
+  const triageButtons = document.querySelectorAll(".triage-tab-btn");
+  const triageServiceName = document.querySelector("#triage-service-name");
+  const triageServiceDesc = document.querySelector("#triage-service-desc");
+  const triageDeliverablesList = document.querySelector("#triage-deliverables-list");
+  const triageTurnaround = document.querySelector("#triage-turnaround");
+  const triageBookLink = document.querySelector("#triage-book-link");
+  const triageWaLink = document.querySelector("#triage-wa-link");
+
+  function renderSituation(key) {
+    if (!siteData.situations || !siteData.situations[key]) return;
+    const item = siteData.situations[key];
+    if (triageServiceName) triageServiceName.textContent = item.recommendedService;
+    if (triageServiceDesc) triageServiceDesc.textContent = item.summary;
+
+    if (triageDeliverablesList && Array.isArray(item.deliverables)) {
+      triageDeliverablesList.innerHTML = "";
+      item.deliverables.forEach(entry => {
+        const li = document.createElement("li");
+        li.textContent = entry;
+        triageDeliverablesList.appendChild(li);
+      });
+    }
+
+    if (triageTurnaround && item.turnaround) {
+      triageTurnaround.innerHTML = "";
+      const strong = document.createElement("strong");
+      strong.textContent = "Typical Turnaround: ";
+      triageTurnaround.appendChild(strong);
+      triageTurnaround.appendChild(document.createTextNode(item.turnaround));
+    }
+
+    if (triageBookLink) {
+      triageBookLink.href = `contact.html?service=${encodeURIComponent(item.recommendedService)}`;
+    }
+    if (triageWaLink) {
+      const waMsg = encodeURIComponent(`Hello, I'd like help with ${item.recommendedService}.`);
+      triageWaLink.href = `${siteData.contact.whatsappLink}?text=${waMsg}`;
+    }
+  }
+
+  if (triageButtons.length > 0) {
+    renderSituation("salaried");
+    triageButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        triageButtons.forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        renderSituation(btn.getAttribute("data-situation"));
+      });
+    });
   }
 
   // 2. Populate Services Preview
   const servicesGrid = document.querySelector("#services-preview-grid");
   if (servicesGrid) {
     servicesGrid.innerHTML = "";
-    // Show up to 6 services in preview
+    // Show up to 6 services in preview as a numbered ledger index
     const previewServices = siteData.services.slice(0, 6);
     previewServices.forEach(service => {
       const card = document.createElement("div");
       card.className = "service-card reveal-item";
       card.innerHTML = `
+        <span class="service-num">${service.number}</span>
         <span class="service-tag">${service.tag}</span>
         <h3 class="service-name">${service.title}</h3>
         <p class="service-desc">${service.desc}</p>

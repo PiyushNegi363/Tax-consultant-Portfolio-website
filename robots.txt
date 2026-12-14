@@ -1,5 +1,7 @@
-# robots.txt for Negi Tax Consultant
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /partials/
+Disallow: /data/
 
 Sitemap: https://www.negitaxconsultant.com/sitemap.xml

@@ -91,11 +91,11 @@ const siteData = {
     {
       id: "tax-statutory-audit",
       number: "08",
-      title: "Tax & Statutory Audit",
-      tag: "Audit",
+      title: "Tax & Audit Assistance",
+      tag: "Audit Support",
       category: "Audit",
-      desc: "Comprehensive auditing services to ensure statutory compliance, accurate tax assessment under the Income Tax Act, and detailed internal financial reviews.",
-      audience: "Partnership firms, companies, and business owners requiring regulatory audit reports."
+      desc: "Preparation of financial statements, tax computations, and audit readiness documentation. Statutory and tax audits under the Income Tax Act are coordinated with an empanelled Chartered Accountant.",
+      audience: "Partnership firms, companies, and business owners needing audit preparation and CA-coordinated statutory filings."
     }
   ],
   team: [
@@ -146,6 +146,52 @@ const siteData = {
         "Proposed Company Names (1-2 choices)",
         "Proof of Registered Office Address",
         "Digital Signature Certificate (DSC) request details"
+      ]
+    }
+  },
+  situations: {
+    salaried: {
+      label: "Salaried / Individual",
+      summary: "Annual Income Tax Return (ITR) preparation, Form 16 reconciliation, and Chapter VI-A deduction verification.",
+      recommendedService: "Income Tax Return Filing",
+      turnaround: "1–3 working days once documents are complete",
+      deliverables: [
+        "AIS / 26AS & Form 16 reconciliation",
+        "Old vs. New tax regime comparison",
+        "Filed ITR-V acknowledgement & tax computation"
+      ]
+    },
+    trader: {
+      label: "Shop / Local Trader",
+      summary: "Monthly or quarterly GST compliance, ledger bookkeeping, and timely GSTR-1 / GSTR-3B return filing.",
+      recommendedService: "GST Return Filing",
+      turnaround: "Monthly / quarterly cycle aligned with statutory dates",
+      deliverables: [
+        "Sales & purchase invoice reconciliation (GSTR-2B)",
+        "Timely GSTR-1 & GSTR-3B return submission",
+        "Structured monthly accounts & tax summary"
+      ]
+    },
+    startup: {
+      label: "New Business / Firm",
+      summary: "Legal registration for proprietorships, partnerships, LLPs, or companies alongside GST and Udyam setup.",
+      recommendedService: "Firm / Company Registration",
+      turnaround: "3–10 working days depending on entity structure",
+      deliverables: [
+        "Entity registration / incorporation filing",
+        "GSTIN & MSME / Udyam registration setup",
+        "Initial compliance & invoicing checklist"
+      ]
+    },
+    loan: {
+      label: "Bank Loan / Credit",
+      summary: "Projected balance sheets, CMA data, and project report documentation prepared for bank credit evaluation.",
+      recommendedService: "E-TDS Filing & Bank Loan Assistance",
+      turnaround: "3–5 working days for draft project report",
+      deliverables: [
+        "Bank-ready CMA data & projected financials",
+        "Detailed project report & profitability ratios",
+        "Supporting ITR & GST compliance records"
       ]
     }
   },

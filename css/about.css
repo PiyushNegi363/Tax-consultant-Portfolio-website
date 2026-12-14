@@ -5,6 +5,7 @@
 /* --------------------------------------------------------------------------
    Page Header  (reusable pattern — about / services / contact)
    PRD: PRD-about-page-header-section.md §5, §7
+   -------------------------------------------------------------------------- */
 
 
 /* --------------------------------------------------------------------------
@@ -15,7 +16,7 @@
 .ca-profile {
   background: var(--color-bg);
   padding: 80px 0;
-  overflow: hidden;                  /* Prevent child grid from escaping */
+  overflow-x: clip;                  /* Preserve position: sticky on .ca-profile-visual */
 }
 
 .ca-profile-inner {
@@ -31,10 +32,12 @@
   align-items: start;
 }
 
-/* ── Visual column ── */
+/* ── Visual column (sticky left rail on desktop) ── */
 /* min-width: 0 stops grid children from overflowing their column track */
 .ca-profile-visual {
   min-width: 0;
+  position: sticky;
+  top: 96px;
 }
 
 .ca-profile-avatar {
@@ -53,16 +56,15 @@
   max-width: 280px;
   aspect-ratio: 3 / 4;
   object-fit: cover;
+  object-position: center 18%;
   border-radius: var(--border-radius);
   display: block;
 }
 
 .ca-pillars-card {
-  margin-top: 24px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius);
-  padding: 24px;
+  margin-top: 28px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 20px;
   max-width: 280px;
   box-sizing: border-box;
 }
@@ -99,7 +101,7 @@
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .pillar-desc {
@@ -135,16 +137,15 @@
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: 32px;
 }
 
-/* ── Credentials card ── */
+/* ── Credentials ledger block (rule-divided, unboxed) ── */
 .ca-credentials {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius);
-  padding: 8px 24px;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  padding: 4px 0;
   margin-bottom: 36px;
 }
 
@@ -175,6 +176,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Bio ── */
@@ -186,8 +188,6 @@
   width: 100%;                       /* Constrain to column, not a fixed ch value */
   max-width: 65ch;
   margin-bottom: 18px;
-  text-align: justify;
-  text-justify: inter-word;
   word-break: break-word;            /* Prevent long words causing overflow */
 }
 
@@ -210,6 +210,7 @@
   }
 
   .ca-profile-visual {
+    position: static;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -222,7 +223,7 @@
   }
 
   .ca-pillars-card {
-    max-width: 450px;
+    max-width: 100%;
     width: 100%;
     margin-top: 24px;
   }
@@ -256,7 +257,7 @@
   }
 
   .ca-credentials {
-    padding: 8px 16px;
+    padding: 4px 0;
   }
 
   .ca-credential-row {
@@ -292,7 +293,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: 10px;
 }
 
@@ -304,44 +305,43 @@
   margin-bottom: 40px;
 }
 
-/* ── Cards grid ──
-   auto-fit + minmax: survives a 3rd card being added without CSS changes (PRD §6) */
+/* ── Team directory list (rule-divided rows, unboxed) ── */
 .team-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 24px;
-}
-
-/* ── Individual card ── */
-.team-member-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius);
-  padding: 32px 24px;
   display: flex;
   flex-direction: column;
+  border-top: 1px solid var(--color-border);
+}
+
+/* ── Individual associate row ── */
+.team-member-card {
+  border-bottom: 1px solid var(--color-border);
+  padding: 22px 12px;
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 20px;
+  row-gap: 4px;
   align-items: center;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
-  /* Hover treatment: translateY(-3px) + shadow. */
-  transition: transform var(--transition-speed) ease,
-              box-shadow var(--transition-speed) ease;
+  transition: background-color var(--transition-speed) ease;
 }
 
 .team-member-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(44, 54, 57, 0.10);
+  background-color: rgba(184, 92, 56, 0.04);
 }
 
 .team-member-action {
+  grid-column: 3;
+  grid-row: 1 / span 2;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-family: var(--font-body);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--color-accent);
-  margin-top: 16px;
+  color: var(--color-accent-text);
+  margin-top: 0;
   transition: color var(--transition-speed) ease;
 }
 
@@ -351,7 +351,7 @@
 }
 
 .team-member-card:hover .team-member-action {
-  color: var(--color-secondary);
+  color: var(--color-ink);
 }
 
 .team-member-card:hover .team-member-action svg {
@@ -360,20 +360,22 @@
 
 /* ── Circular avatar ── */
 .team-avatar {
-  width: 88px;
-  height: 88px;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 0;
   flex-shrink: 0;
 }
 
 .team-avatar-initials {
   font-family: var(--font-headings);
-  font-size: 1.4rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--color-secondary);
   letter-spacing: 0.04em;
@@ -390,22 +392,28 @@
 
 /* ── Name ── */
 .team-member-name {
+  grid-column: 2;
+  grid-row: 1;
   font-family: var(--font-headings);
   font-size: 1.1rem;
   font-weight: 600;
   color: var(--color-ink);
-  margin-bottom: 6px;
+  margin-bottom: 0;
+  align-self: end;
 }
 
 /* ── Role label ── */
 .team-member-role {
+  grid-column: 2;
+  grid-row: 2;
   font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--color-secondary);
-  text-align: center;
+  text-align: left;
+  align-self: start;
 }
 
 /* ── Area of focus (optional — uncomment in HTML when confirmed) ── */
@@ -427,8 +435,21 @@
     padding: 0 16px;
   }
 
-  .team-grid {
-    grid-template-columns: 1fr;
+  .team-member-card {
+    grid-template-columns: 48px 1fr;
+    column-gap: 14px;
+    padding: 18px 4px;
+  }
+
+  .team-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .team-member-action {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 8px;
   }
 
   .team-title {
@@ -466,7 +487,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: 10px;
 }
 
@@ -609,6 +630,7 @@
   color: var(--color-accent);
   line-height: 1.2;
   margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .credential-caption {
@@ -691,12 +713,7 @@
 
 .team-member-card:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 4px;
-}
-
-.team-member-card:active {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(44, 54, 57, 0.05);
+  outline-offset: 2px;
 }
 
 /* Native dialog styles */
@@ -841,7 +858,7 @@ dialog:not([open]) {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: 4px;
 }
 
@@ -865,7 +882,7 @@ dialog:not([open]) {
   justify-content: center;
   gap: 8px;
   background-color: var(--color-whatsapp);
-  color: var(--color-surface);
+  color: #FFFFFF;
   padding: 10px 16px;
   border-radius: var(--border-radius);
   text-decoration: none;
@@ -880,7 +897,6 @@ dialog:not([open]) {
 
 .btn-modal-whatsapp:hover {
   background-color: var(--color-whatsapp-hover);
-  transform: translateY(-1px);
 }
 
 .btn-modal-whatsapp:focus-visible {
@@ -935,7 +951,7 @@ dialog:not([open]) {
 .btn-copy-phone {
   background-color: transparent;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -959,7 +975,6 @@ dialog:not([open]) {
 .btn-modal-call:hover {
   border-color: var(--color-secondary);
   background-color: rgba(107, 112, 92, 0.05);
-  transform: translateY(-1px);
 }
 
 .btn-modal-call:focus-visible {
@@ -1009,8 +1024,6 @@ dialog:not([open]) {
   font-size: 0.9rem;
   color: var(--color-ink);
   line-height: 1.6;
-  text-align: justify;
-  text-justify: inter-word;
 }
 
 /* Responsive Modal styling */

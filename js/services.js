@@ -5,13 +5,17 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const servicesStackedList = document.querySelector("#services-stacked-list");
+  const servicesJumpList = document.querySelector("#services-jump-list");
   const tabs = document.querySelectorAll(".filter-tab");
 
   function renderServices(filter = "all") {
     if (!servicesStackedList || !siteData.services) return;
 
-    // Clear list
+    // Clear list & index rail
     servicesStackedList.innerHTML = "";
+    if (servicesJumpList) {
+      servicesJumpList.innerHTML = "";
+    }
 
     // Filter services based on category matching
     const filteredServices = filter === "all"
@@ -23,16 +27,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // Populate
-    filteredServices.forEach((service, index) => {
+    // Populate dossier and sticky rail jump index
+    filteredServices.forEach((service) => {
       const block = document.createElement("div");
-      const isOdd = index % 2 === 0;
       
-      // Add animate class for a smooth fade-in after filtering
-      block.className = `service-block reveal-item ${isOdd ? "reveal-left" : "reveal-right"} service-block-animate`;
+      block.id = `service-${service.id}`;
+      block.className = "service-block service-block-animate";
       
       const waText = encodeURIComponent(`I'd like to enquire about ${service.title}.`);
       const waLink = `${siteData.contact.whatsappLink}?text=${waText}`;
+      const formLink = `contact.html?service=${encodeURIComponent(service.title)}`;
 
       block.innerHTML = `
         <div class="service-block-header">
@@ -41,9 +45,21 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
         <p class="service-block-desc">${service.desc}</p>
         <p class="service-block-audience"><strong>Best suited for:</strong> ${service.audience}</p>
-        <a href="${waLink}" class="service-block-link" target="_blank" rel="noopener">Enquire about this</a>
+        <div class="service-block-actions">
+          <a href="${waLink}" class="service-block-link" target="_blank" rel="noopener">Enquire on WhatsApp</a>
+          <a href="${formLink}" class="service-block-form-link">Book via Form</a>
+        </div>
       `;
       servicesStackedList.appendChild(block);
+
+      if (servicesJumpList) {
+        const li = document.createElement("li");
+        const anchor = document.createElement("a");
+        anchor.href = `#service-${service.id}`;
+        anchor.innerHTML = `<span class="jump-num">${service.number}</span><span>${service.title}</span>`;
+        li.appendChild(anchor);
+        servicesJumpList.appendChild(li);
+      }
     });
 
     // Re-scan dynamic elements for scroll reveals
@@ -59,10 +75,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Toggle active states
         tabs.forEach(t => {
           t.classList.remove("active");
-          t.setAttribute("aria-selected", "false");
+          t.setAttribute("aria-pressed", "false");
         });
         tab.classList.add("active");
-        tab.setAttribute("aria-selected", "true");
+        tab.setAttribute("aria-pressed", "true");
 
         // Filter list
         const filterVal = tab.getAttribute("data-filter");

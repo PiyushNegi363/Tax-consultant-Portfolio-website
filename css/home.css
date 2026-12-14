@@ -26,7 +26,6 @@
 
 .hero {
   background-color: var(--color-bg);
-  background: radial-gradient(circle at 80% 20%, #FFFFFF 0%, var(--color-bg) 70%);
   padding: 96px 28px;
   display: flex;
   justify-content: center;
@@ -61,7 +60,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   line-height: 1.4;
 }
 
@@ -161,7 +160,7 @@
 }
 
 .checklist-tab-btn.active {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .checklist-tab-btn::after {
@@ -262,20 +261,6 @@
   margin-top: 2px;
 }
 
-.checklist-footer {
-  border-top: 1px solid var(--color-border);
-  padding-top: 12px;
-  margin-top: 4px;
-}
-
-.checklist-footer-note {
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  color: var(--color-secondary);
-  line-height: 1.4;
-  display: block;
-}
-
 /* ── Hero Responsive Tweaks ── */
 @media (max-width: 990px) {
   .hero-inner {
@@ -365,10 +350,11 @@
 .trust-value {
   font-family: var(--font-headings);
   font-weight: 600;
-  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-  color: var(--color-accent);
+  font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+  color: var(--color-accent-text);
   line-height: 1.2;
   margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .trust-caption {
@@ -378,6 +364,186 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--color-secondary);
+}
+
+/* ==========================================================================
+   Situation-Based Client Triage Band
+   ========================================================================== */
+.client-triage {
+  background-color: #F6F4ED;
+  border-bottom: 1px solid var(--color-border);
+  padding: 64px 28px;
+}
+
+.triage-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.triage-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.triage-title {
+  font-family: var(--font-headings);
+  font-weight: 600;
+  font-size: clamp(1.45rem, 2.8vw, 1.85rem);
+  color: var(--color-ink);
+}
+
+.triage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 16px;
+}
+
+.triage-tab-btn {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  padding: 9px 16px;
+  cursor: pointer;
+  transition: background-color var(--transition-speed) ease,
+              color var(--transition-speed) ease,
+              border-color var(--transition-speed) ease;
+}
+
+.triage-tab-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.triage-tab-btn.active {
+  background-color: var(--color-ink);
+  color: var(--color-bg);
+  border-color: var(--color-ink);
+}
+
+.triage-panel {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.triage-summary-col,
+.triage-action-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.triage-service-label {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-accent-text);
+}
+
+.triage-service-name {
+  font-family: var(--font-headings);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.25;
+}
+
+.triage-service-desc {
+  font-family: var(--font-body);
+  font-size: 0.94rem;
+  color: var(--color-secondary);
+  line-height: 1.6;
+  max-width: 48ch;
+}
+
+.triage-docs-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: var(--color-ink);
+}
+
+.triage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.triage-wa-link {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-whatsapp);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.triage-wa-link:hover {
+  color: var(--color-whatsapp-hover);
+}
+
+.triage-turnaround {
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  color: var(--color-secondary);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.triage-turnaround strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .client-triage {
+    padding: 52px 20px;
+  }
+
+  .triage-panel {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .client-triage {
+    padding: 44px 20px;
+  }
+
+  .triage-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .triage-book-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .triage-wa-link {
+    text-align: center;
+  }
 }
 
 /* ==========================================================================
@@ -414,7 +580,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .section-title {
@@ -424,83 +590,65 @@
   color: var(--color-ink);
 }
 
+/* 2-column numbered ledger index (hairline-divided, unboxed) */
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 56px;
+  row-gap: 0;
   width: 100%;
 }
 
 .service-card {
-  background-color: var(--color-surface); /* white card background */
-  border: 1px solid var(--color-border);
-  border-radius: var(--border-radius); /* 4px */
-  padding: 32px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
-              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.25s ease,
-              background-color 0.25s ease;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 16px;
+  row-gap: 4px;
+  align-items: baseline;
 }
 
-/* Terracotta bottom sweep micro-interaction */
-.service-card::before {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 0;
-  height: 3px;
-  background-color: var(--color-accent);
-  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.service-card:nth-child(-n+2) {
+  border-top: 1px solid var(--color-border);
 }
 
-.service-card:hover::before {
-  width: 100%;
-}
-
-/* Subtle card lift & warm bg shift on hover */
-.service-card:hover {
-  transform: translateY(-6px);
-  border-color: var(--color-accent);
-  background-color: #FFFCF9;
-  box-shadow: 0 16px 40px rgba(44, 54, 57, 0.10), 
-              0 4px 12px rgba(184, 92, 56, 0.08);
+.service-num {
+  grid-row: 1 / span 3;
+  font-family: var(--font-headings);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--color-accent-text);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 
 .service-tag {
+  grid-column: 2;
   font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
-  margin-bottom: -4px;
+  color: var(--color-secondary);
 }
 
 .service-name {
+  grid-column: 2;
   font-family: var(--font-headings);
   font-weight: 600;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   color: var(--color-ink);
   line-height: 1.3;
 }
 
 .service-desc {
+  grid-column: 2;
   font-family: var(--font-body);
   font-size: 0.88rem;
   color: var(--color-secondary);
   line-height: 1.55;
-  /* Limit description to 2 lines to keep cards visually balanced */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin-top: 2px;
 }
 
 .services-cta-wrapper {
@@ -644,6 +792,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 18%;
   border-radius: 2px;
 }
 
@@ -660,7 +809,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .about-name {
@@ -704,7 +853,7 @@
 }
 
 .about-cta-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .about-cta-link:hover::after {
@@ -731,7 +880,7 @@
 
   .services-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    column-gap: 32px;
   }
 
   .why-choose-us {
@@ -798,7 +947,7 @@
   /* Transition vertical borders to horizontal bottom dividers on stacked layout */
   .trust-item:not(:last-child) {
     border-right: none;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px dashed var(--color-border);
   }
 
   .services-preview {
@@ -807,11 +956,17 @@
 
   .services-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 0;
   }
 
   .service-card {
-    padding: 24px;
+    padding: 20px 0;
+    grid-template-columns: 34px 1fr;
+    column-gap: 12px;
+  }
+
+  .service-card:nth-child(2) {
+    border-top: none;
   }
 
   .why-choose-us {

@@ -104,6 +104,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Pre-select service when navigated via ?service=... (e.g., from Home Triage or Services Dossier)
+  if (serviceSelect) {
+    const preselectedService = new URLSearchParams(window.location.search).get("service");
+    if (preselectedService) {
+      const match = Array.from(serviceSelect.options).find(
+        opt => opt.value && opt.value.toLowerCase() === preselectedService.trim().toLowerCase()
+      );
+      if (match) {
+        serviceSelect.value = match.value;
+      }
+    }
+  }
+
+  // Helper: Normalize common Indian phone formats (+91, leading 0, spaces/hyphens)
+  function normalizePhoneDigits(val) {
+    let digits = (val || "").replace(/[\s\-()]/g, "");
+    if (digits.startsWith("+91")) {
+      digits = digits.slice(3);
+    } else if (digits.startsWith("91") && digits.length === 12) {
+      digits = digits.slice(2);
+    } else if (digits.startsWith("0") && digits.length === 11) {
+      digits = digits.slice(1);
+    }
+    return digits;
+  }
+
   // Validation Constraints
   const validationRules = {
     fullName: (val) => {
@@ -114,7 +140,8 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     phoneNumber: (val) => {
       if (!val.trim()) return "Phone number is required.";
-      if (!/^\d{10}$/.test(val.trim())) return "Phone number must be exactly 10 digits.";
+      const normalized = normalizePhoneDigits(val.trim());
+      if (!/^\d{10}$/.test(normalized)) return "Enter a valid 10-digit Indian phone number.";
       return null;
     },
     emailAddress: (val) => {
@@ -171,6 +198,17 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
 
+    // Silent honeypot spam check
+    const honeypot = document.getElementById("companyWebsite");
+    if (honeypot && honeypot.value.trim() !== "") {
+      form.reset();
+      if (formStatus) {
+        formStatus.textContent = "Thank you! Your enquiry has been received.";
+        formStatus.className = "form-status ok";
+      }
+      return;
+    }
+
     let isFormValid = true;
     let firstInvalidInput = null;
 
@@ -189,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const name = document.getElementById("fullName").value.trim();
-    const phone = document.getElementById("phoneNumber").value.trim();
+    const phone = normalizePhoneDigits(document.getElementById("phoneNumber").value.trim());
     const email = document.getElementById("emailAddress").value.trim();
     const service = serviceSelect.value;
     const message = document.getElementById("messageText").value.trim();
@@ -210,8 +248,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const originalText = btnText ? btnText.textContent : "Send Message";
     if (btnText) btnText.textContent = "Sending...";
 
-
-    // Check if EmailJS keys are configured
     // Check what services are configured
     const hasEmailJS = (
       typeof emailjs !== "undefined" &&
@@ -226,14 +262,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const sheetUrl = (typeof siteData !== "undefined") ? siteData.googleSheetsUrl : "";
     const hasSheetUrl = sheetUrl && sheetUrl !== "YOUR_GOOGLE_SHEETS_WEB_APP_URL" && sheetUrl !== "";
 
-    // If neither is configured, do the fallback mailto submit
+    // If neither is configured, open a pre-filled mailto link safely
     if (!hasEmailJS && !hasSheetUrl) {
-      console.warn("Neither EmailJS nor Google Sheets is configured. Falling back to default mailto submission.");
+      console.warn("Neither EmailJS nor Google Sheets is configured. Opening mailto fallback.");
       if (formStatus) {
-        formStatus.textContent = "Developer Notice: Please configure your EmailJS API keys or Google Sheets URL in data/config.js. Opening fallback mailto link...";
+        formStatus.textContent = "Opening your email client to send the enquiry...";
         formStatus.className = "form-status ok";
       }
-      form.submit();
+      const targetEmail = (typeof siteData !== "undefined" && siteData.contact && siteData.contact.email)
+        ? siteData.contact.email
+        : "nsnegi.hld@gmail.com";
+      const mailSubject = encodeURIComponent(`Enquiry: ${service} - ${name}`);
+      const mailBody = encodeURIComponent(
+        `Name: ${name}\nPhone: ${phone}\nEmail: ${email || "Not provided"}\nService: ${service}\n\nMessage:\n${message || "No message details provided."}`
+      );
+      window.location.href = `mailto:${targetEmail}?subject=${mailSubject}&body=${mailBody}`;
       
       setTimeout(() => {
         submitBtn.disabled = false;
@@ -262,13 +305,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // 2. Post to Google Sheets Web App if configured
+    // 2. Post to Google Sheets Web App if configured (text/plain CORS simple request)
     if (hasSheetUrl) {
       const sheetPromise = fetch(sheetUrl, {
         method: "POST",
-        mode: "no-cors",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "text/plain"
         },
         body: JSON.stringify({
           name: name,
@@ -277,7 +319,16 @@ document.addEventListener("DOMContentLoaded", () => {
           service: service,
           message: message
         })
-      }).catch(err => console.error("Google Sheets logging failed:", err));
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`Google Sheets HTTP ${res.status}`);
+        }
+        const result = await res.json();
+        if (result.status !== "success") {
+          throw new Error(result.message || "Google Sheets logging rejected.");
+        }
+        return result;
+      });
       
       promises.push(sheetPromise);
     }
@@ -290,9 +341,13 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         showToast("Message sent successfully!", "success");
         form.reset();
-        // Reset character counter if it exists
+        // Reset character counter and error states
         const charCounter = document.getElementById("messageCharCounter");
-        if (charCounter) charCounter.textContent = "0 / 500";
+        if (charCounter) {
+          charCounter.textContent = "0 / 500";
+          charCounter.classList.remove("at-max");
+        }
+        form.querySelectorAll(".field-group.error").forEach(group => group.classList.remove("error"));
       })
       .catch((err) => {
         console.error("Submission Error:", err);
@@ -343,10 +398,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`
       : `<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 
-    toast.innerHTML = `
-      ${iconSvg}
-      <span class="toast-message">${message}</span>
-    `;
+    toast.innerHTML = iconSvg;
+    const msgSpan = document.createElement("span");
+    msgSpan.className = "toast-message";
+    msgSpan.textContent = message;
+    toast.appendChild(msgSpan);
 
     container.appendChild(toast);
 

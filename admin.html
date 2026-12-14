@@ -6,6 +6,9 @@
   <title>Admin Enquiry Dashboard | Negi Tax Consultant</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="assets/logo/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,600;1,400&family=Work+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
@@ -51,22 +54,26 @@
       <div class="dashboard-inner">
         
         <!-- Metrics Panel -->
-        <div class="metrics-grid">
-          <div class="metric-card animate-slide-up">
+        <div class="metrics-grid animate-slide-up">
+          <div class="metric-card">
             <span class="metric-label">Total Enquiries</span>
             <span class="metric-value" id="metricTotal">0</span>
           </div>
-          <div class="metric-card animate-slide-up">
+          <div class="metric-card">
             <span class="metric-label">ITR Filings</span>
             <span class="metric-value" id="metricItr">0</span>
           </div>
-          <div class="metric-card animate-slide-up">
+          <div class="metric-card">
             <span class="metric-label">GST Compliance</span>
             <span class="metric-value" id="metricGst">0</span>
           </div>
-          <div class="metric-card animate-slide-up">
+          <div class="metric-card">
             <span class="metric-label">Registrations</span>
             <span class="metric-value" id="metricReg">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Other Services</span>
+            <span class="metric-value" id="metricOther">0</span>
           </div>
         </div>
 
@@ -112,7 +119,6 @@
 
           <!-- Empty State -->
           <div id="tableEmpty" class="table-empty-state hidden">
-            <p class="empty-icon">📂</p>
             <p class="empty-text">No records found. Check back later or adjust filters.</p>
           </div>
 
@@ -139,9 +145,9 @@
   </main>
 
   <!-- Side Details Drawer (Slides in on row click) -->
-  <div id="detailDrawer" class="detail-drawer">
+  <div id="detailDrawer" class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" tabindex="-1">
     <div class="drawer-header">
-      <h2 class="drawer-title">Enquiry Details</h2>
+      <h2 id="drawerTitle" class="drawer-title">Enquiry Details</h2>
       <button id="closeDrawerBtn" class="close-drawer-btn" aria-label="Close details" type="button">&times;</button>
     </div>
     <div class="drawer-content">
@@ -196,7 +202,7 @@
   <div id="drawerOverlay" class="drawer-overlay"></div>
 
   <!-- Confirmation Modal -->
-  <div id="confirmModal" class="confirm-modal-overlay hidden">
+  <div id="confirmModal" class="confirm-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage" aria-hidden="true">
     <div class="confirm-modal-card">
       <h3 id="modalTitle" class="modal-title">Confirm Deletion</h3>
       <p id="modalMessage" class="modal-message">Are you sure you want to delete this enquiry? This action cannot be undone.</p>

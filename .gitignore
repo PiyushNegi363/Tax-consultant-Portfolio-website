@@ -7,9 +7,10 @@ desktop.ini
 .vscode/
 .idea/
 
-# Product Requirement Documents
+# Product Requirement Documents & Planning
 PRD-negi-tax-consultant.md
 PRD-interaction-animation.md
+implementation_plan.md
 .agents/
 
 # Local credentials configuration file

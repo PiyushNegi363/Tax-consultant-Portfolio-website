@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const metricItr = document.getElementById("metricItr");
   const metricGst = document.getElementById("metricGst");
   const metricReg = document.getElementById("metricReg");
+  const metricOther = document.getElementById("metricOther");
 
   const searchInput = document.getElementById("searchInput");
   const filterSelect = document.getElementById("filterSelect");
@@ -51,6 +52,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let readLeads = JSON.parse(localStorage.getItem("admin_read_leads") || "[]");
   let activeDrawerItem = null;
   let confirmCallback = null;
+  let lastFocusedDrawerTrigger = null;
+  let lastFocusedModalTrigger = null;
 
   const exportCsvBtn = document.getElementById("exportCsvBtn");
 
@@ -82,10 +85,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (modalConfirmBtn) {
     modalConfirmBtn.addEventListener("click", () => {
-      if (typeof confirmCallback === "function") {
-        confirmCallback();
-      }
+      const cb = confirmCallback;
       closeConfirmModal();
+      if (typeof cb === "function") {
+        cb();
+      }
+    });
+  }
+
+  if (confirmModal) {
+    confirmModal.addEventListener("click", (e) => {
+      if (e.target === confirmModal) {
+        closeConfirmModal();
+      }
     });
   }
 
@@ -121,9 +133,21 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // Call doGet of Google Apps Script with password parameter
-    fetch(`${sheetUrl}?p=${encodeURIComponent(password)}`)
-      .then(res => res.json())
+    // Call doPost of Google Apps Script with action: "fetch" (avoids password in URL query string)
+    fetch(sheetUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        action: "fetch",
+        p: password
+      })
+    })
+      .then(res => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+      })
       .then(response => {
         if (response.result === "unauthorized") {
           showLoginError("Invalid access key. Please try again.");
@@ -236,13 +260,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 6. Calculate Metrics (Total, ITR, GST, Registration)
+  // 6. Calculate Metrics (Total, ITR, GST, Registration, Other)
   function calculateMetrics() {
     if (!metricTotal) return;
     
     let itrCount = 0;
     let gstCount = 0;
     let regCount = 0;
+    let otherCount = 0;
 
     enquiriesData.forEach(item => {
       const s = (item.service_required || item.service || "").toLowerCase();
@@ -252,6 +277,8 @@ document.addEventListener("DOMContentLoaded", () => {
         gstCount++;
       } else if (s.includes("registration") || s.includes("company")) {
         regCount++;
+      } else {
+        otherCount++;
       }
     });
 
@@ -260,12 +287,15 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => animateValue(metricItr, 0, itrCount, 1000), 100);
     setTimeout(() => animateValue(metricGst, 0, gstCount, 1000), 200);
     setTimeout(() => animateValue(metricReg, 0, regCount, 1000), 300);
+    if (metricOther) {
+      setTimeout(() => animateValue(metricOther, 0, otherCount, 1000), 400);
+    }
   }
 
   // Count animation helper with easeOutExpo deceleration curve
   function animateValue(el, start, end, duration) {
     if (!el) return;
-    if (start === end) {
+    if (start === end || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       el.textContent = end;
       return;
     }
@@ -299,8 +329,10 @@ document.addEventListener("DOMContentLoaded", () => {
     enquiriesTable.classList.remove("hidden");
     tableBody.innerHTML = "";
 
-    filteredData.forEach((item, index) => {
+    filteredData.forEach((item) => {
       const tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("aria-label", `View enquiry from ${item.from_name || "client"}`);
       
       // Date formatting: e.g. "13 Jul, 10:30 AM"
       const dateObj = new Date(item.timestamp);
@@ -314,16 +346,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const statusCell = isRead 
         ? `<span class="status-badge read">Reviewed</span>` 
         : `<span class="status-badge">New</span>`;
+      const deleteAriaLabel = escapeHtml(`Delete enquiry for ${item.from_name || "client"}`);
 
       tr.innerHTML = `
         <td>${statusCell}</td>
-        <td class="table-date-col">${dateString}</td>
+        <td class="table-date-col">${escapeHtml(dateString)}</td>
         <td class="table-name-col">${escapeHtml(item.from_name)}</td>
         <td class="hide-small-mobile">${escapeHtml(item.from_phone)}</td>
         <td><span class="table-tag-badge">${escapeHtml(item.service_required || item.service)}</span></td>
         <td class="hide-mobile">${escapeHtml(item.from_email || "-")}</td>
         <td class="text-right">
-          <button class="row-delete-btn" title="Delete Record" type="button">
+          <button class="row-delete-btn" title="Delete Record" aria-label="${deleteAriaLabel}" type="button">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -333,14 +366,21 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
 
       tr.addEventListener("click", () => {
-        openDrawer(item, dateString);
+        openDrawer(item, dateString, tr);
+      });
+
+      tr.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDrawer(item, dateString, tr);
+        }
       });
 
       const rowDeleteBtn = tr.querySelector(".row-delete-btn");
       if (rowDeleteBtn) {
         rowDeleteBtn.addEventListener("click", (e) => {
           e.stopPropagation(); // Prevent drawer from opening
-          promptDeleteSingle(item);
+          promptDeleteSingle(item, rowDeleteBtn);
         });
       }
 
@@ -388,7 +428,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // 9. Side Drawer Operations
-  function openDrawer(item, formattedDate) {
+  function openDrawer(item, formattedDate, triggerEl = null) {
+    lastFocusedDrawerTrigger = triggerEl || document.activeElement;
     activeDrawerItem = item;
     drawerDate.textContent = formattedDate;
     drawerName.textContent = item.from_name;
@@ -434,30 +475,47 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     detailDrawer.classList.add("open");
+    detailDrawer.setAttribute("aria-hidden", "false");
     drawerOverlay.classList.add("active");
+    if (closeDrawerBtn) {
+      closeDrawerBtn.focus();
+    } else {
+      detailDrawer.focus();
+    }
   }
 
   // 10. Deletion System & Confirmation Modal Helpers
-  function openConfirmModal(title, message, callback) {
+  function openConfirmModal(title, message, callback, triggerEl = null) {
     if (!confirmModal) return;
+    lastFocusedModalTrigger = triggerEl || document.activeElement;
     modalTitle.textContent = title;
     modalMessage.textContent = message;
     confirmCallback = callback;
     confirmModal.classList.remove("hidden");
+    confirmModal.setAttribute("aria-hidden", "false");
+    if (modalCancelBtn) {
+      modalCancelBtn.focus();
+    }
   }
 
   function closeConfirmModal() {
     if (!confirmModal) return;
     confirmModal.classList.add("hidden");
+    confirmModal.setAttribute("aria-hidden", "true");
     confirmCallback = null;
+    if (lastFocusedModalTrigger && typeof lastFocusedModalTrigger.focus === "function") {
+      lastFocusedModalTrigger.focus();
+      lastFocusedModalTrigger = null;
+    }
   }
 
-  function promptDeleteSingle(item) {
+  function promptDeleteSingle(item, triggerEl = null) {
     const clientName = item.from_name ? `for "${item.from_name}"` : "this record";
     openConfirmModal(
       "Delete Enquiry",
       `Are you sure you want to delete the enquiry ${clientName}? This action cannot be undone.`,
-      () => executeDeleteSingle(item)
+      () => executeDeleteSingle(item),
+      triggerEl
     );
   }
 
@@ -470,63 +528,87 @@ document.addEventListener("DOMContentLoaded", () => {
     openConfirmModal(
       "Delete All Enquiries",
       `Are you sure you want to delete ALL ${enquiriesData.length} enquiries? This permanent deletion cannot be undone.`,
-      () => executeDeleteAll()
+      () => executeDeleteAll(),
+      deleteAllBtn
     );
   }
 
-  function executeDeleteSingle(item) {
-    // 1. Remote backend delete dispatch
-    sendDeleteBackend({ action: "delete", timestamp: item.timestamp });
+  async function executeDeleteSingle(item) {
+    try {
+      // 1. Remote backend delete dispatch (await confirmation before removing locally)
+      await sendDeleteBackend({ action: "delete", timestamp: item.timestamp });
 
-    // 2. Local state update
-    enquiriesData = enquiriesData.filter(d => d.timestamp !== item.timestamp);
-    filteredData = filteredData.filter(d => d.timestamp !== item.timestamp);
+      // 2. Local state & localStorage readLeads cleanup
+      enquiriesData = enquiriesData.filter(d => d.timestamp !== item.timestamp);
+      filteredData = filteredData.filter(d => d.timestamp !== item.timestamp);
+      readLeads = readLeads.filter(ts => ts !== item.timestamp);
+      localStorage.setItem("admin_read_leads", JSON.stringify(readLeads));
 
-    // 3. Close drawer if active item is deleted
-    if (activeDrawerItem && activeDrawerItem.timestamp === item.timestamp) {
-      closeDrawer();
+      // 3. Close drawer if active item is deleted
+      if (activeDrawerItem && activeDrawerItem.timestamp === item.timestamp) {
+        closeDrawer();
+      }
+
+      // 4. Update UI & Metrics
+      calculateMetrics();
+      renderTable();
+      showToast(`Enquiry for ${item.from_name || "client"} deleted.`, "success");
+    } catch (err) {
+      console.error("Delete record failed:", err);
+      showToast("Failed to delete enquiry from database. Please try again.", "error");
     }
-
-    // 4. Update UI & Metrics
-    calculateMetrics();
-    renderTable();
-    showToast(`Enquiry for ${item.from_name || "client"} deleted.`, "success");
   }
 
-  function executeDeleteAll() {
-    // 1. Remote backend clear dispatch
-    sendDeleteBackend({ action: "deleteAll" });
+  async function executeDeleteAll() {
+    try {
+      // 1. Remote backend clear dispatch
+      await sendDeleteBackend({ action: "deleteAll" });
 
-    // 2. Local state update
-    enquiriesData = [];
-    filteredData = [];
+      // 2. Local state & localStorage cleanup
+      enquiriesData = [];
+      filteredData = [];
+      readLeads = [];
+      localStorage.setItem("admin_read_leads", JSON.stringify(readLeads));
 
-    // 3. Close drawer if open
-    closeDrawer();
+      // 3. Close drawer if open
+      closeDrawer();
 
-    // 4. Update UI & Metrics
-    calculateMetrics();
-    renderTable();
-    showToast("All enquiries deleted successfully.", "success");
+      // 4. Update UI & Metrics
+      calculateMetrics();
+      renderTable();
+      showToast("All enquiries deleted successfully.", "success");
+    } catch (err) {
+      console.error("Delete all failed:", err);
+      showToast("Failed to delete all enquiries from database. Please try again.", "error");
+    }
   }
 
-  function sendDeleteBackend(payload) {
+  async function sendDeleteBackend(payload) {
     const sheetUrl = (typeof siteData !== "undefined") ? siteData.googleSheetsUrl : "";
     const password = sessionStorage.getItem("admin_session_token") || "";
 
-    if (sheetUrl && sheetUrl !== "YOUR_GOOGLE_SHEETS_WEB_APP_URL" && sheetUrl !== "") {
-      fetch(sheetUrl, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({
-          ...payload,
-          p: password
-        })
-      }).catch(err => {
-        console.error("Backend deletion dispatch error:", err);
-      });
+    if (!sheetUrl || sheetUrl === "YOUR_GOOGLE_SHEETS_WEB_APP_URL" || sheetUrl === "") {
+      throw new Error("Database URL is not configured.");
     }
+
+    const res = await fetch(sheetUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({
+        ...payload,
+        p: password
+      })
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const result = await res.json();
+    if (result.status !== "success" && result.result !== "success") {
+      throw new Error(result.message || result.result || "Backend rejected deletion.");
+    }
+    return result;
   }
 
   function setupClipboardCopy(element, text, successMsg) {
@@ -542,31 +624,37 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // 10. CSV Export System
+  // Helper: Neutralize CSV spreadsheet formula injection and quote-escape
+  function escapeCsvCell(val) {
+    const str = (val || "").toString();
+    const safeStr = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safeStr.replace(/"/g, '""')}"`;
+  }
+
+  // 11. CSV Export System
   function exportToCsv() {
     if (filteredData.length === 0) {
       showToast("No enquiries to export.", "error");
       return;
     }
 
-    let csvContent = "data:text/csv;charset=utf-8,";
-    // CSV Headers
-    csvContent += "Timestamp,Client Name,Phone,Email,Service Requested,Message\r\n";
+    let csvContent = "Timestamp,Client Name,Phone,Email,Service Requested,Message\r\n";
 
     filteredData.forEach(row => {
-      const timestamp = `"${(row.timestamp || "").replace(/"/g, '""')}"`;
-      const name = `"${(row.from_name || "").replace(/"/g, '""')}"`;
-      const phone = `"${(row.from_phone || "").replace(/"/g, '""')}"`;
-      const email = `"${(row.from_email || "").replace(/"/g, '""')}"`;
-      const service = `"${(row.service_required || row.service || "").replace(/"/g, '""')}"`;
-      const message = `"${(row.message || "").replace(/"/g, '""')}"`;
+      const timestamp = escapeCsvCell(row.timestamp);
+      const name = escapeCsvCell(row.from_name);
+      const phone = escapeCsvCell(row.from_phone);
+      const email = escapeCsvCell(row.from_email);
+      const service = escapeCsvCell(row.service_required || row.service);
+      const message = escapeCsvCell(row.message);
 
       csvContent += `${timestamp},${name},${phone},${email},${service},${message}\r\n`;
     });
 
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", objectUrl);
     
     const dateToday = new Date().toISOString().slice(0, 10);
     link.setAttribute("download", `negi_tax_enquiries_${dateToday}.csv`);
@@ -574,11 +662,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(objectUrl);
     
     showToast("Enquiries exported successfully!", "success");
   }
 
-  // 11. Toast System
+  // 12. Toast System (XSS-safe textContent message rendering)
   function showToast(message, type = "success") {
     let container = document.querySelector(".toast-container");
     if (!container) {
@@ -594,10 +683,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`
       : `<svg class="toast-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 
-    toast.innerHTML = `
-      ${iconSvg}
-      <span class="toast-message">${message}</span>
-    `;
+    toast.innerHTML = iconSvg;
+    const msgSpan = document.createElement("span");
+    msgSpan.className = "toast-message";
+    msgSpan.textContent = message;
+    toast.appendChild(msgSpan);
 
     container.appendChild(toast);
 
@@ -617,8 +707,15 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closeDrawer() {
+    const wasOpen = detailDrawer.classList.contains("open");
     detailDrawer.classList.remove("open");
+    detailDrawer.setAttribute("aria-hidden", "true");
     drawerOverlay.classList.remove("active");
+    activeDrawerItem = null;
+    if (wasOpen && lastFocusedDrawerTrigger && typeof lastFocusedDrawerTrigger.focus === "function") {
+      lastFocusedDrawerTrigger.focus();
+      lastFocusedDrawerTrigger = null;
+    }
   }
 
   if (closeDrawerBtn) {
@@ -628,10 +725,14 @@ document.addEventListener("DOMContentLoaded", () => {
     drawerOverlay.addEventListener("click", closeDrawer);
   }
 
-  // Close drawer on ESC key
+  // Close active modal or drawer on ESC key
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      closeDrawer();
+      if (confirmModal && !confirmModal.classList.contains("hidden")) {
+        closeConfirmModal();
+      } else if (detailDrawer && detailDrawer.classList.contains("open")) {
+        closeDrawer();
+      }
     }
   });
 });

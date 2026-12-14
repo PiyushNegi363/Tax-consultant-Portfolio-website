@@ -4,4 +4,4 @@ Disallow: /admin.html
 Disallow: /partials/
 Disallow: /data/
 
-Sitemap: https://www.negitaxconsultant.com/sitemap.xml
+Sitemap: https://negi-tax-consultant.netlify.app/sitemap.xml
